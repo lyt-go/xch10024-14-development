@@ -61,6 +61,31 @@ npm run build
 | 交付记录 | `exportlog` | 交付记录 | 导出范围、接收人员、交付时刻 |
 | 班次交接 | `shift` | 班次交接 | 出发人员、接替人员、交接地点 |
 
+## 大风班次批量改派（跨模块工作流）
+
+突发大风时，班次负责人可在「大风批量改派」入口按**现场气象 + 步行路线**成批改派尚未出发又受影响的班次，并把新路线安排交给各班接替人。领域规则集中在 `frontend/src/domain/dispatch.ts`（纯逻辑、可独立校验），持久化在 `localStorage` 的 `field-notebook:dispatch-v1`，服务层为 `frontend/src/api/dispatch-service.ts`，页面在 `frontend/src/views/dispatch/`。
+
+| 路由 | 页面 | 作用 |
+| --- | --- | --- |
+| `/dispatch` | 批量改派调度台 | 排班员更正风力、预览改派范围与候选核定、提交批次、查看流水 |
+| `/handover`（别名 `/handover-list`） | 交接列表页 | 各班接替人发出接收请求；交接记录按午班/晚班分别回查 |
+| `/successor/:shiftId`（`/successor/noon`、`/successor/evening`，别名 `/receive/:shiftId?`） | 接替页 | 分步说明在第 3 步确认新线路；拦截原受影响路段凭据；发放本班唯一可执行路线凭据 |
+| `/route-credential`（别名 `/route-lookup`） | 步行路线·凭据查线页 | 凭实际接班凭据查本班下一次集合途经地点；原样核对早班路线与晚班已领安排 |
+
+内置剧本（首次打开自动播种，可用调度台「重置演示场景」恢复）：
+
+- 早班已沿「早班实际路线·东坡风口线」出发，实际路线冻结保留，不纳入改派；青溪常规线未受风影响，维持正常。
+- 排班员把风力由 5 级更正为 8 级（风口路段阈值 6 级）后提交批次；午班、晚班原定路线均途经风口路段，纳入改派范围。
+- 「西门方向绕线」路段虽未受风影响，但交接地点是西门，与午班原定的东门不一致，候选被排除——改派不得更换接班地点。
+- 「贴河绕线」（下一次集合点：河湾集合点）与「林站绕线」（下一次集合点：林站集合点）都回到东门交接；晚班先领取林站安排，午班确认贴河安排。
+- 每个班次只发放一份凭据（`CRED-NOON-001`、`CRED-EVENING-001`），交接记录关联各自实际接收的路线，午/晚可分别回查；`/route` 步行路线页内嵌同一凭据查线面板，`/shift`、`/weather` 页顶部有改派入口条。
+
+领域剧本断言可离线运行：
+
+```bash
+node /workspace/scripts/verify-dispatch.mjs   # 使用同目录 dispatch-engine.mjs（由 domain/dispatch.ts 打包）
+```
+
 ## 约定
 
 - 所有模块共享 `frontend/src/views/WorkbenchView.vue|tsx`，读写统一走

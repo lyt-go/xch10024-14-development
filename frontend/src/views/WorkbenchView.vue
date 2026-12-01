@@ -15,6 +15,12 @@
       </div>
     </header>
 
+    <DispatchEntryBar
+      v-if="meta.key === 'shift' || meta.key === 'weather'"
+      :context="meta.key === 'shift' ? 'shift' : 'weather'"
+    />
+    <CredentialLookupPanel v-if="meta.key === 'route'" style="margin-bottom: 14px" />
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -104,6 +110,8 @@ import {
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import CredentialLookupPanel from '@/components/CredentialLookupPanel.vue'
+import DispatchEntryBar from '@/components/DispatchEntryBar.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
